@@ -56,3 +56,11 @@ def test_disabled_watcher_moves_nothing(tmp_path):
     w = Watcher(tmp_path, Settings, tmp_path / "h.json", seen.append, clock=lambda: NOW, enabled=lambda: False)
     w.check_once()
     assert seen == [] and (tmp_path / "a.pdf").exists()
+
+
+def test_run_once_with_custom_planner(tmp_path):
+    from organizer.planner import build_dated_plan
+
+    old_file(tmp_path, "a.pdf")
+    res = run_once(tmp_path, Settings(), tmp_path / "h.json", NOW, planner=build_dated_plan)
+    assert len(res.moved) == 1 and res.moved[0].dest.parents[3] == tmp_path

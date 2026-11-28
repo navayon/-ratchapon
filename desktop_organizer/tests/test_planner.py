@@ -140,3 +140,22 @@ def test_old_folder_goes_to_topic_group(tmp_path):
     os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
     moves = build_plan(tmp_path, NOW, Settings(merge_old_folders=True))
     assert moves == [Move(d, tmp_path / "Organized/โฟลเดอร์เดิม/งานสอน/แผนการสอน")]
+
+
+from organizer.planner import build_dated_plan  # noqa: E402
+
+
+def test_dated_plan_year_month_day(tmp_path):
+    ts = time.mktime((2026, 11, 20, 12, 0, 0, 0, 0, -1))
+    p = tmp_path / "รูปกลุ่ม.jpg"
+    p.write_text("x")
+    os.utime(p, (ts, ts))
+    moves = build_dated_plan(tmp_path, NOW, Settings())
+    assert moves == [Move(p, tmp_path / "2026/11/20/รูปกลุ่ม.jpg")]
+
+
+def test_dated_plan_skips_recent_partial_and_folders(tmp_path):
+    mk(tmp_path, "new.pdf", 1 / 48)
+    mk(tmp_path, "x.crdownload", 5)
+    (tmp_path / "2026").mkdir()
+    assert build_dated_plan(tmp_path, NOW, Settings()) == []

@@ -46,3 +46,8 @@ def test_folder_groups_default_and_custom(tmp_path):
     assert load_settings(p).folder_groups == {"ภาษี": ["tax"]}
     p.write_text(json.dumps({"folder_groups": "bad"}), encoding="utf-8")
     assert "งานสอน" in load_settings(p).folder_groups
+
+
+def test_line_defaults():
+    s = Settings()
+    assert s.watch_line is True and s.line_folder == ""

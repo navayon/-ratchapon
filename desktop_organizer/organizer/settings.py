@@ -15,6 +15,8 @@ class Settings:
     auto_arrange_icons: bool = True
     watch_downloads: bool = True
     quick_folder: bool = True
+    watch_line: bool = True
+    line_folder: str = ""
     folder_groups: dict = field(default_factory=lambda: {k: list(v) for k, v in DEFAULT_GROUPS.items()})
 
 

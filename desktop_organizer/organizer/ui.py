@@ -2,7 +2,7 @@
 import tkinter as tk
 from dataclasses import replace
 from pathlib import Path
-from tkinter import ttk
+from tkinter import filedialog, ttk
 from typing import Callable
 
 from .planner import Move
@@ -72,6 +72,8 @@ class SettingsWindow:
         self.arrange = tk.BooleanVar(value=settings.auto_arrange_icons)
         self.downloads = tk.BooleanVar(value=settings.watch_downloads)
         self.quick = tk.BooleanVar(value=settings.quick_folder)
+        self.line = tk.BooleanVar(value=settings.watch_line)
+        self.line_path = tk.StringVar(value=settings.line_folder)
         ttk.Label(self.win, text="ย้ายไฟล์ที่วางไว้นานเกิน (ชั่วโมง, 1–720):").grid(row=0, column=0, sticky="w", **pad)
         ttk.Spinbox(self.win, from_=1, to=720, textvariable=self.delay, width=7).grid(row=0, column=1, **pad)
         ttk.Label(self.win, text="ตรวจทุก (นาที):").grid(row=1, column=0, sticky="w", **pad)
@@ -81,7 +83,18 @@ class SettingsWindow:
         ttk.Checkbutton(self.win, text="จัดไอคอนบนเดสก์ท็อปให้เรียงชิดกันอัตโนมัติ", variable=self.arrange).grid(row=4, column=0, columnspan=2, sticky="w", **pad)
         ttk.Checkbutton(self.win, text="จัดโฟลเดอร์ Downloads ด้วย", variable=self.downloads).grid(row=5, column=0, columnspan=2, sticky="w", **pad)
         ttk.Checkbutton(self.win, text="มีโฟลเดอร์ 'ด่วน' บนเดสก์ท็อปไว้วางไฟล์", variable=self.quick).grid(row=6, column=0, columnspan=2, sticky="w", **pad)
-        ttk.Button(self.win, text="บันทึก", command=self._save).grid(row=7, column=1, sticky="e", **pad)
+        ttk.Checkbutton(self.win, text="จัดไฟล์จาก LINE เข้าโฟลเดอร์ ปี\\เดือน\\วัน", variable=self.line).grid(row=7, column=0, columnspan=2, sticky="w", **pad)
+        row = ttk.Frame(self.win)
+        row.grid(row=8, column=0, columnspan=2, sticky="we", **pad)
+        ttk.Label(row, text="โฟลเดอร์ LINE (ว่าง = Downloads\\LINE):").pack(anchor="w")
+        ttk.Entry(row, textvariable=self.line_path, width=48).pack(side="left", fill="x", expand=True)
+        ttk.Button(row, text="เลือก...", command=self._browse).pack(side="left", padx=4)
+        ttk.Button(self.win, text="บันทึก", command=self._save).grid(row=9, column=1, sticky="e", **pad)
+
+    def _browse(self) -> None:
+        chosen = filedialog.askdirectory(parent=self.win)
+        if chosen:
+            self.line_path.set(chosen)
 
     def _save(self) -> None:
         try:
@@ -94,6 +107,8 @@ class SettingsWindow:
                 auto_arrange_icons=bool(self.arrange.get()),
                 watch_downloads=bool(self.downloads.get()),
                 quick_folder=bool(self.quick.get()),
+                watch_line=bool(self.line.get()),
+                line_folder=self.line_path.get().strip(),
             )
         except (tk.TclError, ValueError):
             return

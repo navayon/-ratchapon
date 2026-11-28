@@ -2,12 +2,13 @@ import queue
 import socket
 import sys
 import time
+from pathlib import Path
 from dataclasses import replace
 
 from .desktop import desktop_dir, downloads_dir
 from .icons import arrange_desktop_icons
 from .mover import MoveResult, apply_moves, undo_last
-from .planner import QUICK, build_plan
+from .planner import QUICK, build_dated_plan, build_plan
 from .settings import app_data_dir, load_settings, save_settings
 from .startup import current_exe, set_start_with_windows
 from .watcher import Watcher
@@ -91,11 +92,28 @@ def main() -> None:
             except OSError:
                 pass
 
+    def line_dir():
+        cfg = state["settings"].line_folder.strip()
+        path = Path(cfg) if cfg else downloads / "LINE"
+        return None if path in (desktop, downloads) else path
+
+    line_enabled = lambda: state["settings"].watch_line and line_dir() is not None
+
+    class _LineWatcher(Watcher):
+        @property
+        def desktop(self):  # resolved on every check so settings changes apply
+            return line_dir() or Path("/nonexistent")
+
+        @desktop.setter
+        def desktop(self, _value):
+            pass
+
     no_merge = lambda: replace(state["settings"], merge_old_folders=False)
     watchers = [
         Watcher(desktop, lambda: state["settings"], history_path, on_result),
         Watcher(downloads, no_merge, history_path, on_result, enabled=lambda: state["settings"].watch_downloads),
         Watcher(quick, no_merge, history_path, on_result, enabled=lambda: state["settings"].quick_folder),
+        _LineWatcher(desktop, no_merge, history_path, on_result, enabled=line_enabled, planner=build_dated_plan),
     ]
 
     def preview() -> None:
@@ -107,6 +125,9 @@ def main() -> None:
             plan += build_plan(downloads, now, extra)
         if state["settings"].quick_folder and quick.is_dir():
             plan += build_plan(quick, now, extra)
+        ld = line_dir()
+        if line_enabled() and ld and ld.is_dir():
+            plan += build_dated_plan(ld, now, replace(extra, delay_hours=0))
 
         def confirm(chosen):
             if chosen:

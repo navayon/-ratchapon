@@ -1,5 +1,6 @@
 import os
 import stat
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,3 +92,19 @@ def build_plan(desktop: Path, now: float, settings: Settings) -> list[Move]:
     if settings.merge_old_folders:
         moves += _old_folders(desktop, now, settings)
     return demotions + moves
+
+
+def build_dated_plan(folder: Path, now: float, settings: Settings) -> list[Move]:
+    """Sort top-level files into <folder>/YYYY/MM/DD/ by the file's own date."""
+    folder = Path(folder)
+    out = []
+    for f in _eligible(folder, now, replace_delay(settings, 1)):
+        t = time.localtime(f.mtime)
+        out.append(Move(f.path, folder / f"{t.tm_year:04d}" / f"{t.tm_mon:02d}" / f"{t.tm_mday:02d}" / f.path.name))
+    return out
+
+
+def replace_delay(settings: Settings, hours: int) -> Settings:
+    from dataclasses import replace
+
+    return replace(settings, delay_hours=hours)

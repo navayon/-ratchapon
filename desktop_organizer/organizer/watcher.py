@@ -4,12 +4,15 @@ from pathlib import Path
 from typing import Callable
 
 from .mover import MoveResult, apply_moves
-from .planner import build_plan
+from .planner import Move, build_plan
 from .settings import Settings
 
 
-def run_once(desktop: Path, settings: Settings, history_path: Path, now: float) -> MoveResult:
-    return apply_moves(build_plan(desktop, now, settings), history_path)
+Planner = Callable[[Path, float, Settings], list[Move]]
+
+
+def run_once(desktop: Path, settings: Settings, history_path: Path, now: float, planner: Planner = build_plan) -> MoveResult:
+    return apply_moves(planner(desktop, now, settings), history_path)
 
 
 class Watcher:
@@ -22,6 +25,7 @@ class Watcher:
         clock: Callable[[], float] = time.time,
         interval_seconds: float | None = None,
         enabled: Callable[[], bool] = lambda: True,
+        planner: Planner = build_plan,
     ):
         self.desktop = Path(desktop)
         self.get_settings = get_settings
@@ -30,6 +34,7 @@ class Watcher:
         self.clock = clock
         self.interval_seconds = interval_seconds
         self.enabled = enabled
+        self.planner = planner
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -37,7 +42,7 @@ class Watcher:
         if not self.enabled():
             return
         try:
-            result = run_once(self.desktop, self.get_settings(), self.history_path, self.clock())
+            result = run_once(self.desktop, self.get_settings(), self.history_path, self.clock(), self.planner)
         except OSError:
             return
         if result.moved or result.failed:
