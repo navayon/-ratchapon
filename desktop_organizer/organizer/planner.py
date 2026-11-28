@@ -18,7 +18,7 @@ class Move:
 
 
 def _is_hidden(p: Path, st: os.stat_result) -> bool:
-    if p.name.startswith("."):
+    if p.name.startswith((".", "~$")):
         return True
     attrs = getattr(st, "st_file_attributes", 0)
     return bool(attrs & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM)) if attrs else False

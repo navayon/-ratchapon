@@ -96,3 +96,8 @@ def test_thai_upper_ext_versions(tmp_path):
     mk(tmp_path, "รายงาน.PDF", 4)
     mk(tmp_path, "รายงาน (1).PDF", 6)
     assert sum("เก่า" in str(m.dest) for m in plan(tmp_path)) == 1
+
+
+def test_skips_office_lock_files(tmp_path):
+    mk(tmp_path, "~$report.docx", 9)
+    assert plan(tmp_path) == []
