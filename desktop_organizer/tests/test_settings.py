@@ -1,0 +1,27 @@
+import json
+
+from organizer.settings import Settings, load_settings, save_settings
+
+
+def test_defaults_when_missing(tmp_path):
+    assert load_settings(tmp_path / "nope.json").delay_hours == 72
+
+
+def test_roundtrip(tmp_path):
+    p = tmp_path / "s.json"
+    save_settings(Settings(delay_hours=24), p)
+    assert load_settings(p).delay_hours == 24
+
+
+def test_corrupt_json_gives_defaults(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text("{not json", encoding="utf-8")
+    assert load_settings(p) == Settings()
+
+
+def test_delay_clamped(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"delay_hours": 0}), encoding="utf-8")
+    assert load_settings(p).delay_hours == 1
+    p.write_text(json.dumps({"delay_hours": 99999}), encoding="utf-8")
+    assert load_settings(p).delay_hours == 720
