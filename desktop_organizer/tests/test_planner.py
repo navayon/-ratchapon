@@ -115,7 +115,7 @@ def test_old_folder_moved_when_enabled(tmp_path):
     d.mkdir()
     os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
     moves = build_plan(tmp_path, NOW, Settings(merge_old_folders=True))
-    assert moves == [Move(d, tmp_path / "Organized/โฟลเดอร์เดิม/งานครู")]
+    assert moves == [Move(d, tmp_path / "Organized/โฟลเดอร์เดิม/โฟลเดอร์ว่าง/งานครู")]
 
 
 def test_recent_and_organized_folders_not_moved_when_enabled(tmp_path):
@@ -131,3 +131,12 @@ def test_quick_folder_never_merged(tmp_path):
     d.mkdir()
     os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
     assert build_plan(tmp_path, NOW, Settings(merge_old_folders=True)) == []
+
+
+def test_old_folder_goes_to_topic_group(tmp_path):
+    d = tmp_path / "แผนการสอน"
+    d.mkdir()
+    (d / "a.txt").write_text("x")
+    os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
+    moves = build_plan(tmp_path, NOW, Settings(merge_old_folders=True))
+    assert moves == [Move(d, tmp_path / "Organized/โฟลเดอร์เดิม/งานสอน/แผนการสอน")]

@@ -37,3 +37,12 @@ def test_auto_arrange_icons_default_on_and_roundtrip(tmp_path):
 def test_downloads_and_quick_folder_defaults():
     s = Settings()
     assert s.watch_downloads is True and s.quick_folder is True
+
+
+def test_folder_groups_default_and_custom(tmp_path):
+    assert "งานสอน" in Settings().folder_groups
+    p = tmp_path / "s.json"
+    save_settings(Settings(folder_groups={"ภาษี": ["tax"]}), p)
+    assert load_settings(p).folder_groups == {"ภาษี": ["tax"]}
+    p.write_text(json.dumps({"folder_groups": "bad"}), encoding="utf-8")
+    assert "งานสอน" in load_settings(p).folder_groups

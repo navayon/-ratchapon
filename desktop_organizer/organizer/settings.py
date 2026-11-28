@@ -1,7 +1,9 @@
 import json
 import os
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
+
+from .folders import DEFAULT_GROUPS
 
 
 @dataclass
@@ -13,6 +15,7 @@ class Settings:
     auto_arrange_icons: bool = True
     watch_downloads: bool = True
     quick_folder: bool = True
+    folder_groups: dict = field(default_factory=lambda: {k: list(v) for k, v in DEFAULT_GROUPS.items()})
 
 
 def app_data_dir() -> Path:
@@ -31,6 +34,9 @@ def load_settings(path: Path) -> Settings:
         return Settings()
     s.delay_hours = max(1, min(720, int(s.delay_hours)))
     s.interval_minutes = max(1, int(s.interval_minutes))
+    g = s.folder_groups
+    if not (isinstance(g, dict) and all(isinstance(k, str) and isinstance(v, list) for k, v in g.items())):
+        s.folder_groups = {k: list(v) for k, v in DEFAULT_GROUPS.items()}
     return s
 
 

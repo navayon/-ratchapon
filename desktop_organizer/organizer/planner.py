@@ -3,6 +3,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
+from .folders import group_for_folder
 from .categories import SKIP_EXTENSIONS, VERSIONED, category_for
 from .settings import Settings
 from .versions import FileInfo, group_key, old_name, split_versions
@@ -54,7 +55,7 @@ def _old_folders(desktop: Path, now: float, settings: Settings) -> list[Move]:
             continue
         if _is_hidden(p, st) or st.st_mtime > now or now - st.st_mtime < settings.delay_hours * 3600:
             continue
-        out.append(Move(p, desktop / ORGANIZED / OLD_FOLDERS / p.name))
+        out.append(Move(p, desktop / ORGANIZED / OLD_FOLDERS / group_for_folder(p, settings.folder_groups) / p.name))
     return out
 
 
