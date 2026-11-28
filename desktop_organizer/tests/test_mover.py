@@ -94,3 +94,12 @@ def test_undo_removes_batch(tmp_path):
     apply_moves([Move(src, tmp_path / "O/a.pdf")], h)
     undo_last(h)
     assert undo_last(h) == (0, 0)
+
+
+def test_undo_restores_folder(tmp_path):
+    d = tmp_path / "งานครู"
+    f(d / "inner.txt")
+    h = tmp_path / "h.json"
+    apply_moves([Move(d, tmp_path / "O/งานครู")], h)
+    assert undo_last(h) == (1, 0)
+    assert (d / "inner.txt").exists()

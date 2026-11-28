@@ -66,7 +66,7 @@ def undo_last(history_path: Path) -> tuple[int, int]:
     restored = skipped = 0
     for item in reversed(batch):
         src, dest = Path(item["src"]), Path(item["dest"])
-        if not dest.is_file():
+        if not dest.exists():
             skipped += 1
             continue
         try:

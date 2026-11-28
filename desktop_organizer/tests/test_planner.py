@@ -101,3 +101,26 @@ def test_thai_upper_ext_versions(tmp_path):
 def test_skips_office_lock_files(tmp_path):
     mk(tmp_path, "~$report.docx", 9)
     assert plan(tmp_path) == []
+
+
+def test_folders_untouched_by_default(tmp_path):
+    d = tmp_path / "งานครู"
+    d.mkdir()
+    os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
+    assert plan(tmp_path) == []
+
+
+def test_old_folder_moved_when_enabled(tmp_path):
+    d = tmp_path / "งานครู"
+    d.mkdir()
+    os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
+    moves = build_plan(tmp_path, NOW, Settings(merge_old_folders=True))
+    assert moves == [Move(d, tmp_path / "Organized/โฟลเดอร์เดิม/งานครู")]
+
+
+def test_recent_and_organized_folders_not_moved_when_enabled(tmp_path):
+    (tmp_path / "ใหม่").mkdir()
+    org = tmp_path / "Organized"
+    org.mkdir()
+    os.utime(org, (NOW - 9 * DAY, NOW - 9 * DAY))
+    assert build_plan(tmp_path, NOW, Settings(merge_old_folders=True)) == []

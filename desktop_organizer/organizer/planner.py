@@ -9,6 +9,7 @@ from .versions import FileInfo, group_key, old_name, split_versions
 
 ORGANIZED = "Organized"
 OLD = "เก่า"
+OLD_FOLDERS = "โฟลเดอร์เดิม"
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,21 @@ def _eligible(desktop: Path, now: float, settings: Settings) -> list[FileInfo]:
     return out
 
 
+def _old_folders(desktop: Path, now: float, settings: Settings) -> list[Move]:
+    out = []
+    for p in sorted(desktop.iterdir()):
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        if not stat.S_ISDIR(st.st_mode) or p.is_symlink() or p.name == ORGANIZED:
+            continue
+        if _is_hidden(p, st) or st.st_mtime > now or now - st.st_mtime < settings.delay_hours * 3600:
+            continue
+        out.append(Move(p, desktop / ORGANIZED / OLD_FOLDERS / p.name))
+    return out
+
+
 def build_plan(desktop: Path, now: float, settings: Settings) -> list[Move]:
     desktop = Path(desktop)
     root = desktop / ORGANIZED
@@ -70,4 +86,6 @@ def build_plan(desktop: Path, now: float, settings: Settings) -> list[Move]:
         if newest.path not in peer_paths:
             moves.append(Move(newest.path, dest_dir / newest.path.name))
 
+    if settings.merge_old_folders:
+        moves += _old_folders(desktop, now, settings)
     return demotions + moves
