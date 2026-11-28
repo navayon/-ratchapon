@@ -24,3 +24,17 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\DesktopOrganizer.exe"; Description: "เปิด Desktop Organizer ตอนนี้"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "taskkill.exe"; Parameters: "/F /IM DesktopOrganizer.exe"; Flags: runhidden; RunOnceId: "KillApp"
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  // Close a running copy (tray app) so the exe can be replaced.
+  Exec('taskkill.exe', '/F /IM DesktopOrganizer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(800);
+  Result := '';
+end;
