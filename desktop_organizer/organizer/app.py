@@ -5,6 +5,7 @@ import time
 from dataclasses import replace
 
 from .desktop import desktop_dir
+from .icons import arrange_desktop_icons
 from .mover import MoveResult, apply_moves, undo_last
 from .planner import build_plan
 from .settings import app_data_dir, load_settings, save_settings
@@ -66,7 +67,14 @@ def main() -> None:
         except Exception:
             pass
 
+    def tidy_icons() -> None:
+        if state["settings"].auto_arrange_icons:
+            arrange_desktop_icons()
+
     def on_result(res: MoveResult) -> None:
+        if res.moved:
+            time.sleep(1)  # let Explorer notice the removed icons
+            tidy_icons()
         parts = []
         if res.moved:
             parts.append(f"ย้าย {len(res.moved)} ไฟล์ (เมนูไอคอน > ย้อนกลับ เพื่อยกเลิก)")
@@ -98,6 +106,7 @@ def main() -> None:
             state["settings"] = new
             save_settings(new, settings_path)
             set_start_with_windows(new.start_with_windows, current_exe())
+            tidy_icons()
 
         SettingsWindow(root, state["settings"], save)
 
@@ -114,6 +123,7 @@ def main() -> None:
         pystray.Menu(
             pystray.MenuItem("ดูตัวอย่างและจัดระเบียบตอนนี้", post(preview), default=True),
             pystray.MenuItem("ย้อนกลับครั้งล่าสุด", post(undo)),
+            pystray.MenuItem("จัดไอคอนให้เรียบร้อย", post(lambda: arrange_desktop_icons())),
             pystray.MenuItem("ตั้งค่า", post(open_settings)),
             pystray.MenuItem("ออก", post(quit_app)),
         ),

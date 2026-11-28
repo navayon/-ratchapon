@@ -10,6 +10,7 @@ class Settings:
     interval_minutes: int = 60
     start_with_windows: bool = True
     merge_old_folders: bool = False
+    auto_arrange_icons: bool = True
 
 
 def app_data_dir() -> Path:
