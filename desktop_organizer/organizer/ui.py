@@ -26,7 +26,11 @@ class PreviewWindow:
         self.rows: dict[str, Move] = {}
         self.excluded: set[str] = set()
         for m in plan:
-            iid = self.tree.insert("", "end", values=(m.src.name, str(m.dest.parent.relative_to(desktop))))
+            try:
+                shown = str(m.dest.parent.relative_to(desktop))
+            except ValueError:
+                shown = str(m.dest.parent)
+            iid = self.tree.insert("", "end", values=(m.src.name, shown))
             self.rows[iid] = m
         self.tree.pack(fill="both", expand=True, padx=10)
         self.tree.bind("<Double-1>", self._toggle)
@@ -66,6 +70,8 @@ class SettingsWindow:
         self.autostart = tk.BooleanVar(value=settings.start_with_windows)
         self.merge = tk.BooleanVar(value=settings.merge_old_folders)
         self.arrange = tk.BooleanVar(value=settings.auto_arrange_icons)
+        self.downloads = tk.BooleanVar(value=settings.watch_downloads)
+        self.quick = tk.BooleanVar(value=settings.quick_folder)
         ttk.Label(self.win, text="ย้ายไฟล์ที่วางไว้นานเกิน (ชั่วโมง, 1–720):").grid(row=0, column=0, sticky="w", **pad)
         ttk.Spinbox(self.win, from_=1, to=720, textvariable=self.delay, width=7).grid(row=0, column=1, **pad)
         ttk.Label(self.win, text="ตรวจทุก (นาที):").grid(row=1, column=0, sticky="w", **pad)
@@ -73,7 +79,9 @@ class SettingsWindow:
         ttk.Checkbutton(self.win, text="เปิดพร้อม Windows", variable=self.autostart).grid(row=2, column=0, columnspan=2, sticky="w", **pad)
         ttk.Checkbutton(self.win, text="รวมโฟลเดอร์เก่าของฉันเข้า Organized\\โฟลเดอร์เดิม", variable=self.merge).grid(row=3, column=0, columnspan=2, sticky="w", **pad)
         ttk.Checkbutton(self.win, text="จัดไอคอนบนเดสก์ท็อปให้เรียงชิดกันอัตโนมัติ", variable=self.arrange).grid(row=4, column=0, columnspan=2, sticky="w", **pad)
-        ttk.Button(self.win, text="บันทึก", command=self._save).grid(row=5, column=1, sticky="e", **pad)
+        ttk.Checkbutton(self.win, text="จัดโฟลเดอร์ Downloads ด้วย", variable=self.downloads).grid(row=5, column=0, columnspan=2, sticky="w", **pad)
+        ttk.Checkbutton(self.win, text="มีโฟลเดอร์ 'ด่วน' บนเดสก์ท็อปไว้วางไฟล์", variable=self.quick).grid(row=6, column=0, columnspan=2, sticky="w", **pad)
+        ttk.Button(self.win, text="บันทึก", command=self._save).grid(row=7, column=1, sticky="e", **pad)
 
     def _save(self) -> None:
         try:
@@ -84,6 +92,8 @@ class SettingsWindow:
                 start_with_windows=bool(self.autostart.get()),
                 merge_old_folders=bool(self.merge.get()),
                 auto_arrange_icons=bool(self.arrange.get()),
+                watch_downloads=bool(self.downloads.get()),
+                quick_folder=bool(self.quick.get()),
             )
         except (tk.TclError, ValueError):
             return

@@ -10,6 +10,7 @@ from .versions import FileInfo, group_key, old_name, split_versions
 ORGANIZED = "Organized"
 OLD = "เก่า"
 OLD_FOLDERS = "โฟลเดอร์เดิม"
+QUICK = "ด่วน"
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def _old_folders(desktop: Path, now: float, settings: Settings) -> list[Move]:
             st = p.stat()
         except OSError:
             continue
-        if not stat.S_ISDIR(st.st_mode) or p.is_symlink() or p.name == ORGANIZED:
+        if not stat.S_ISDIR(st.st_mode) or p.is_symlink() or p.name in (ORGANIZED, QUICK):
             continue
         if _is_hidden(p, st) or st.st_mtime > now or now - st.st_mtime < settings.delay_hours * 3600:
             continue

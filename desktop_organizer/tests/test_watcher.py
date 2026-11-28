@@ -48,3 +48,11 @@ def test_stop_ends_thread(tmp_path):
 def test_check_once_survives_missing_desktop(tmp_path):
     w = Watcher(tmp_path / "gone", Settings, tmp_path / "h.json", lambda r: None)
     w.check_once()  # must not raise
+
+
+def test_disabled_watcher_moves_nothing(tmp_path):
+    old_file(tmp_path, "a.pdf")
+    seen = []
+    w = Watcher(tmp_path, Settings, tmp_path / "h.json", seen.append, clock=lambda: NOW, enabled=lambda: False)
+    w.check_once()
+    assert seen == [] and (tmp_path / "a.pdf").exists()

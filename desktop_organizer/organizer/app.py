@@ -4,10 +4,10 @@ import sys
 import time
 from dataclasses import replace
 
-from .desktop import desktop_dir
+from .desktop import desktop_dir, downloads_dir
 from .icons import arrange_desktop_icons
 from .mover import MoveResult, apply_moves, undo_last
-from .planner import build_plan
+from .planner import QUICK, build_plan
 from .settings import app_data_dir, load_settings, save_settings
 from .startup import current_exe, set_start_with_windows
 from .watcher import Watcher
@@ -48,6 +48,8 @@ def main() -> None:
     settings_path, history_path = data / "settings.json", data / "history.json"
     state = {"settings": load_settings(settings_path)}
     desktop = desktop_dir()
+    downloads = downloads_dir()
+    quick = desktop / QUICK
     ui_queue: queue.Queue = queue.Queue()
 
     root = tk.Tk()
@@ -82,11 +84,29 @@ def main() -> None:
             parts.append(f"ย้ายไม่ได้ {len(res.failed)} ไฟล์ จะลองใหม่รอบหน้า")
         notify(" · ".join(parts))
 
-    watcher = Watcher(desktop, lambda: state["settings"], history_path, on_result)
+    def ensure_quick() -> None:
+        if state["settings"].quick_folder:
+            try:
+                quick.mkdir(exist_ok=True)
+            except OSError:
+                pass
+
+    no_merge = lambda: replace(state["settings"], merge_old_folders=False)
+    watchers = [
+        Watcher(desktop, lambda: state["settings"], history_path, on_result),
+        Watcher(downloads, no_merge, history_path, on_result, enabled=lambda: state["settings"].watch_downloads),
+        Watcher(quick, no_merge, history_path, on_result, enabled=lambda: state["settings"].quick_folder),
+    ]
 
     def preview() -> None:
         s = replace(state["settings"], delay_hours=0)
-        plan = build_plan(desktop, time.time() + 1, replace(s, delay_hours=0))
+        now = time.time() + 1
+        plan = build_plan(desktop, now, s)
+        extra = replace(s, merge_old_folders=False)
+        if state["settings"].watch_downloads and downloads.is_dir():
+            plan += build_plan(downloads, now, extra)
+        if state["settings"].quick_folder and quick.is_dir():
+            plan += build_plan(quick, now, extra)
 
         def confirm(chosen):
             if chosen:
@@ -106,12 +126,14 @@ def main() -> None:
             state["settings"] = new
             save_settings(new, settings_path)
             set_start_with_windows(new.start_with_windows, current_exe())
+            ensure_quick()
             tidy_icons()
 
         SettingsWindow(root, state["settings"], save)
 
     def quit_app() -> None:
-        watcher.stop()
+        for w in watchers:
+            w.stop()
         icon.stop()
         root.quit()
 
@@ -130,7 +152,9 @@ def main() -> None:
     )
     set_start_with_windows(state["settings"].start_with_windows, current_exe())
     icon.run_detached()
-    watcher.start()
+    ensure_quick()
+    for w in watchers:
+        w.start()
     root.after(200, pump)
     root.mainloop()
     lock.close()

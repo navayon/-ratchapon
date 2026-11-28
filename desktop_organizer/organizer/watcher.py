@@ -21,6 +21,7 @@ class Watcher:
         on_result: Callable[[MoveResult], None],
         clock: Callable[[], float] = time.time,
         interval_seconds: float | None = None,
+        enabled: Callable[[], bool] = lambda: True,
     ):
         self.desktop = Path(desktop)
         self.get_settings = get_settings
@@ -28,10 +29,13 @@ class Watcher:
         self.on_result = on_result
         self.clock = clock
         self.interval_seconds = interval_seconds
+        self.enabled = enabled
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
     def check_once(self) -> None:
+        if not self.enabled():
+            return
         try:
             result = run_once(self.desktop, self.get_settings(), self.history_path, self.clock())
         except OSError:

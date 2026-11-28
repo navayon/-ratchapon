@@ -124,3 +124,10 @@ def test_recent_and_organized_folders_not_moved_when_enabled(tmp_path):
     org.mkdir()
     os.utime(org, (NOW - 9 * DAY, NOW - 9 * DAY))
     assert build_plan(tmp_path, NOW, Settings(merge_old_folders=True)) == []
+
+
+def test_quick_folder_never_merged(tmp_path):
+    d = tmp_path / "ด่วน"
+    d.mkdir()
+    os.utime(d, (NOW - 9 * DAY, NOW - 9 * DAY))
+    assert build_plan(tmp_path, NOW, Settings(merge_old_folders=True)) == []

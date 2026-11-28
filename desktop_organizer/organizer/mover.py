@@ -1,5 +1,6 @@
 import json
 import shutil
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from .planner import Move
 class MoveResult:
     moved: list[Move] = field(default_factory=list)
     failed: list[tuple[Move, str]] = field(default_factory=list)
+
+
+_LOCK = threading.RLock()
 
 
 def unique_path(p: Path) -> Path:
@@ -43,6 +47,11 @@ def _move_safely(src: Path, dest: Path) -> Path:
 
 
 def apply_moves(moves: list[Move], history_path: Path) -> MoveResult:
+    with _LOCK:
+        return _apply_moves(moves, history_path)
+
+
+def _apply_moves(moves: list[Move], history_path: Path) -> MoveResult:
     result = MoveResult()
     for m in moves:
         try:
@@ -59,6 +68,11 @@ def apply_moves(moves: list[Move], history_path: Path) -> MoveResult:
 
 
 def undo_last(history_path: Path) -> tuple[int, int]:
+    with _LOCK:
+        return _undo_last(history_path)
+
+
+def _undo_last(history_path: Path) -> tuple[int, int]:
     batches = _read(history_path)
     if not batches:
         return (0, 0)

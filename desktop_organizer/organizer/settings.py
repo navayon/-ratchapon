@@ -11,6 +11,8 @@ class Settings:
     start_with_windows: bool = True
     merge_old_folders: bool = False
     auto_arrange_icons: bool = True
+    watch_downloads: bool = True
+    quick_folder: bool = True
 
 
 def app_data_dir() -> Path:

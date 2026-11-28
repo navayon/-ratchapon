@@ -32,3 +32,8 @@ def test_auto_arrange_icons_default_on_and_roundtrip(tmp_path):
     p = tmp_path / "s.json"
     save_settings(Settings(auto_arrange_icons=False), p)
     assert load_settings(p).auto_arrange_icons is False
+
+
+def test_downloads_and_quick_folder_defaults():
+    s = Settings()
+    assert s.watch_downloads is True and s.quick_folder is True
